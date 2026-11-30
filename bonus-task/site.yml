@@ -1,0 +1,37 @@
+---
+- name: Deploy Traefik reverse proxies
+  hosts: traefik
+  become: true
+
+  tasks:
+    - name: Create Traefik configuration directory
+      ansible.builtin.file:
+        path: /opt/traefik/dynamic
+        state: directory
+        mode: "0755"
+
+    - name: Copy Docker Compose configuration
+      ansible.builtin.copy:
+        src: files/compose.yml
+        dest: /opt/traefik/compose.yml
+        mode: "0644"
+
+    - name: Generate dynamic routing configuration
+      ansible.builtin.template:
+        src: templates/dynamic.yml.j2
+        dest: /opt/traefik/dynamic/routes.yml
+        mode: "0644"
+
+    - name: Deploy Traefik
+      community.docker.docker_compose_v2:
+        project_src: /opt/traefik
+        state: present
+
+    - name: Verify Traefik health
+      ansible.builtin.uri:
+        url: http://localhost/ping
+        status_code: 200
+      register: health
+      until: health.status | default(0) == 200
+      retries: 15
+      delay: 5

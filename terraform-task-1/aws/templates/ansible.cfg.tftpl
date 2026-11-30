@@ -1,0 +1,12 @@
+[defaults]
+inventory = inventory.aws.ini
+interpreter_python = /usr/bin/python3
+private_key_file = ${ssh_private_key}
+vault_password_file = .vault_pass
+
+[privilege_escalation]
+become = True
+become_method = sudo
+
+[ssh_connection]
+ssh_args = -o ControlMaster=auto -o ControlPersist=60s -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null

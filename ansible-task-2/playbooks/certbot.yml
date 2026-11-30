@@ -1,0 +1,61 @@
+---
+- name: Configure Let's Encrypt certificate
+  hosts: jenkins
+  become: true
+
+  tasks:
+    - name: Install Certbot
+      ansible.builtin.apt:
+        name: certbot
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Create ACME webroot directory
+      ansible.builtin.file:
+        path: "{{ letsencrypt_webroot }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Generate Let's Encrypt certificate
+      ansible.builtin.command:
+        argv:
+          - certbot
+          - certonly
+          - --webroot
+          - -w
+          - "{{ letsencrypt_webroot }}"
+          - --non-interactive
+          - --agree-tos
+          - --email
+          - "{{ letsencrypt_email }}"
+          - --cert-name
+          - "{{ letsencrypt_domain }}"
+          - -d
+          - "{{ letsencrypt_domain }}"
+      args:
+        creates: "/etc/letsencrypt/live/{{ letsencrypt_domain }}/fullchain.pem"
+
+    - name: Create renewal hook directory
+      ansible.builtin.file:
+        path: /etc/letsencrypt/renewal-hooks/deploy
+        state: directory
+        mode: "0755"
+
+    - name: Configure NGINX renewal hook
+      ansible.builtin.copy:
+        dest: /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+        owner: root
+        group: root
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          nginx -t && systemctl reload nginx
+
+    - name: Enable automatic certificate renewal
+      ansible.builtin.systemd:
+        name: certbot.timer
+        state: started
+        enabled: true

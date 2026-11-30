@@ -1,0 +1,74 @@
+{% set tls_ready = app_name == 'jenkins' and (jenkins_cert.stat.exists | default(false)) %}
+
+{% if app_name != 'jenkins' %}
+map $remote_addr $from_traefik {
+    default 0;
+{% for host in groups.get('traefik', []) %}
+    {{ hostvars[host]['private_ip'] }} 1;
+{% endfor %}
+}
+
+map "$from_traefik:$http_x_forwarded_proto" $public_scheme {
+    default $scheme;
+    "1:https" https;
+}
+{% endif %}
+
+{% if tls_ready %}
+server {
+    listen 80;
+    server_name {{ app.domain }};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root {{ letsencrypt_webroot }};
+        try_files $uri =404;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+{% endif %}
+
+server {
+{% if tls_ready %}
+    listen 443 ssl;
+
+    ssl_certificate /etc/letsencrypt/live/{{ app.domain }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ app.domain }}/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+{% else %}
+    listen 80;
+{% endif %}
+
+    server_name {{ app.domain }};
+
+    client_max_body_size 100m;
+
+{% if app_name == 'jenkins' and not tls_ready %}
+    location ^~ /.well-known/acme-challenge/ {
+        root {{ letsencrypt_webroot }};
+        try_files $uri =404;
+    }
+{% endif %}
+
+    location / {
+        proxy_pass http://127.0.0.1:{{ app.port }};
+
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Host $host;
+
+{% if app_name == 'jenkins' %}
+        proxy_set_header X-Forwarded-Proto $scheme;
+{% else %}
+        proxy_set_header X-Forwarded-Proto $public_scheme;
+{% endif %}
+
+        proxy_read_timeout 300s;
+    }
+}

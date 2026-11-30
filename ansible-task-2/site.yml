@@ -1,0 +1,14 @@
+---
+- import_playbook: playbooks/docker.yml
+
+- import_playbook: playbooks/jenkins.yml
+
+- import_playbook: playbooks/sonarqube.yml
+
+- import_playbook: playbooks/nexus.yml
+
+- import_playbook: playbooks/nginx.yml
+
+- import_playbook: playbooks/certbot.yml
+
+- import_playbook: playbooks/nginx.yml

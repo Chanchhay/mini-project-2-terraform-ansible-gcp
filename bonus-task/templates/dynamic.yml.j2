@@ -1,0 +1,26 @@
+http:
+  routers:
+    sonarqube:
+      rule: "Host(`{{ applications.sonarqube.domain }}`)"
+      entryPoints:
+        - web
+      service: sonarqube
+
+    nexus:
+      rule: "Host(`{{ applications.nexus.domain }}`)"
+      entryPoints:
+        - web
+      service: nexus
+
+  services:
+    sonarqube:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://{{ hostvars['machine02']['private_ip'] }}:80"
+
+    nexus:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://{{ hostvars['machine03']['private_ip'] }}:80"

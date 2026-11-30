@@ -1,0 +1,32 @@
+---
+base_domain: kagea.site
+
+sonar_version: "26.11.0.134175"
+sonar_home: /opt/sonarqube
+
+sonar_db_name: sonar
+sonar_db_user: sonar
+
+nexus_version: "3.98.3-01"
+nexus_home: /opt/nexus
+
+nexus_download_url: "https://download.sonatype.com/nexus/3/nexus-3.98.3-01-linux-x86_64.tar.gz"
+
+applications:
+    jenkins:
+        domain: "jenkins.{{ base_domain }}"
+        port: 8080
+
+    sonarqube:
+        domain: "sonarqube.{{ base_domain }}"
+        port: 9000
+
+    nexus:
+        domain: "nexus.{{ base_domain }}"
+        port: 8081
+
+letsencrypt_email: "boneth11111@gmail.com"
+
+letsencrypt_domain: "{{ applications.jenkins.domain }}"
+
+letsencrypt_webroot: /var/www/certbot

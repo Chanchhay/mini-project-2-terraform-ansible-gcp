@@ -1,0 +1,22 @@
+[Unit]
+Description=SonarQube Server
+After=network.target postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=sonar
+Group=sonar
+
+WorkingDirectory={{ sonar_home }}
+
+ExecStart=/usr/bin/java -Xms32m -Xmx32m -Djava.net.preferIPv4Stack=true -jar {{ sonar_home }}/lib/sonar-application-{{ sonar_version }}.jar
+
+LimitNOFILE=131072
+LimitNPROC=8192
+
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

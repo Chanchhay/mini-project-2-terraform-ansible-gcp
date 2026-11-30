@@ -1,0 +1,22 @@
+# Ansible secrets
+.vault_pass
+inventory*.ini
+ansible.cfg
+.terraform
+# =========================
+# Terraform
+# =========================
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+.ansible/
+
+# Generated configurations
+inventory.ini
+inventory.*.ini
+ansible.cfg

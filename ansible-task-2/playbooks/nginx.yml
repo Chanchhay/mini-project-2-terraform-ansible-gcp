@@ -1,0 +1,55 @@
+---
+- name: Configure application domains
+  hosts: jenkins:sonarqube:nexus
+  become: true
+  tags: nginx
+
+  vars:
+    app_name: "{{ group_names | intersect(applications.keys() | list) | first }}"
+    app: "{{ applications[app_name] }}"
+
+  tasks:
+    - name: Install NGINX
+      ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check whether Jenkins certificate exists
+      ansible.builtin.stat:
+        path: "/etc/letsencrypt/live/{{ letsencrypt_domain }}/fullchain.pem"
+        follow: true
+      register: jenkins_cert
+      when: app_name == 'jenkins'
+
+    - name: Generate reverse proxy configuration
+      ansible.builtin.template:
+        src: ../templates/nginx.conf.j2
+        dest: "/etc/nginx/sites-enabled/{{ app_name }}.conf"
+        mode: "0644"
+      notify: Reload NGINX
+
+    - name: Remove default configuration
+      ansible.builtin.file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: Reload NGINX
+
+    - name: Start and enable NGINX
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: Validate NGINX configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+      listen: Reload NGINX
+
+    - name: Reload NGINX
+      ansible.builtin.systemd_service:
+        name: nginx
+        state: reloaded
+      listen: Reload NGINX

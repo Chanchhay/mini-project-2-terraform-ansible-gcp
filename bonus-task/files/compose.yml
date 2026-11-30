@@ -1,0 +1,21 @@
+services:
+  traefik:
+    image: traefik:v3
+    container_name: traefik
+    restart: unless-stopped
+
+    command:
+      - "--entrypoints.web.address=:80"
+      - "--providers.file.directory=/etc/traefik/dynamic"
+      - "--providers.file.watch=true"
+      - "--entrypoints.web.forwardedheaders.trustedips=35.191.0.0/16,130.211.0.0/22"
+      - "--ping=true"
+      - "--ping.entrypoint=web"
+      - "--accesslog=true"
+      - "--log.level=INFO"
+
+    ports:
+      - "80:80"
+
+    volumes:
+      - ./dynamic:/etc/traefik/dynamic:ro
